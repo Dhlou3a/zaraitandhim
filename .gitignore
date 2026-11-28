@@ -1,0 +1,10 @@
+.venv_app/
+__pycache__/
+*.py[cod]
+build/
+dist/
+dist_installer/
+DatlyLoyer.spec
+data/
+.DS_Store
+*.log
