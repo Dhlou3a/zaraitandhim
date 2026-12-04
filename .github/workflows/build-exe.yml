@@ -28,6 +28,27 @@ jobs:
             choco install innosetup -y
           }
           & $iscc installer.iss
+      - name: Smoke test (install, desktop shortcut, launch)
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "dist_installer\DatlyLoyer_Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          $app = Join-Path $env:LOCALAPPDATA "DatlyLoyer\DatlyLoyer.exe"
+          $lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "DatlyLoyer.lnk"
+          $menu = Join-Path ([Environment]::GetFolderPath("Programs")) "DatlyLoyer\DatlyLoyer.lnk"
+          if (-not (Test-Path $app)) { throw "ECHEC: exe non installe" }
+          if (-not (Test-Path $lnk)) { throw "ECHEC: raccourci Bureau absent" }
+          if (-not (Test-Path $menu)) { throw "ECHEC: raccourci menu Demarrer absent" }
+          Write-Host "OK: exe installe + raccourci Bureau + menu Demarrer"
+          $p = Start-Process -FilePath $app -WorkingDirectory (Split-Path $app) -PassThru
+          Start-Sleep -Seconds 25
+          $running = Get-Process -Name DatlyLoyer -ErrorAction SilentlyContinue
+          $db = Join-Path $env:LOCALAPPDATA "DatlyLoyer\data\datlyloyer.db"
+          $log = Join-Path $env:LOCALAPPDATA "DatlyLoyer\data\error.log"
+          if (-not $running) { throw "ECHEC: l'application s'est fermee/plantee au lancement" }
+          if (-not (Test-Path $db)) { throw "ECHEC: base de donnees non creee" }
+          if (Test-Path $log) { Get-Content $log; throw "ECHEC: error.log present" }
+          Write-Host "OK: application lancee, toujours ouverte apres 25s, base creee: $db"
+          $running | Stop-Process -Force
       - name: Upload DatlyLoyer_Setup.exe and DatlyLoyer.exe
         uses: actions/upload-artifact@v4
         with:
